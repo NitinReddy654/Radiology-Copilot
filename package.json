@@ -1,0 +1,23 @@
+{
+  "name": "radiology-copilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack chest X-ray workflow research application.",
+  "license": "MIT",
+  "scripts": {
+    "backend:dev": "npm --prefix backend run dev",
+    "frontend:dev": "npm --prefix frontend run dev",
+    "backend:build": "npm --prefix backend run build",
+    "frontend:build": "npm --prefix frontend run build",
+    "build": "npm run backend:build && npm run frontend:build",
+    "backend:test": "npm --prefix backend test -- --runInBand",
+    "frontend:test": "npm --prefix frontend test -- --runInBand",
+    "test": "npm run backend:test && npm run frontend:test",
+    "python:compile": "python -m compileall ml_service/app ml_service/training ml_service/scripts ml_service/tests"
+  },
+  "engines": {
+    "node": ">=20",
+    "npm": ">=10",
+    "python": ">=3.10"
+  }
+}

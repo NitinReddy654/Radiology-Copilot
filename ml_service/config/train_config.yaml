@@ -1,0 +1,66 @@
+# Training configuration for RadiologyVisionTransformer
+
+# Data settings
+data:
+  train_dir: "data/train"
+  val_dir: "data/val"
+  batch_size: 8  # Optimized for GTX 1650 (4GB VRAM)
+  num_workers: 2
+  image_size: 224
+
+# Model architecture
+model:
+  image_size: 224
+  patch_size: 16
+  in_channels: 1
+  embed_dim: 768
+  depth: 12
+  num_heads: 12
+  mlp_ratio: 4.0
+  dropout: 0.1
+  projection_dim: 256
+
+# Optimizer settings
+optimizer:
+  type: "AdamW"
+  lr: 1.0e-4
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+
+# Learning rate scheduler
+scheduler:
+  type: "CosineAnnealingLR"
+  min_lr: 1.0e-6
+  warmup_epochs: 5
+
+# Training settings
+epochs: 100
+use_mixed_precision: true  # Required for GTX 1650
+gradient_clip: 1.0
+accumulation_steps: 4  # Effective batch size = 32
+
+# Checkpointing
+save_dir: "checkpoints"
+save_every: 10
+keep_last_k: 3
+
+# Logging
+log_dir: "logs"
+log_every: 10
+
+# Validation
+val_every: 1
+early_stopping:
+  patience: 15
+  min_delta: 0.001
+
+# Data augmentation
+augmentation:
+  horizontal_flip: true
+  rotation_range: 10
+  scale_range: 0.1
+  gaussian_noise: true
+  brightness_contrast: true
+
+# Class weights for imbalanced data
+class_weights: null  # Set to "balanced" or provide array

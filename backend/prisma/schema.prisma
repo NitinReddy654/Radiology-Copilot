@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  role      UserRole @default(CLINICIAN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  studies Study[]
+  reports Report[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  CLINICIAN
+  RADIOLOGIST
+}
+
+model Study {
+  id              String      @id @default(uuid())
+  patientPseudoId String      @map("patient_pseudo_id")
+  accessionNumber String?     @map("accession_number")
+  studyDate       DateTime    @map("study_date")
+  modality        String      @default("CR")
+  bodyPart        String      @default("CHEST") @map("body_part")
+  status          StudyStatus @default(PENDING)
+
+  // File paths
+  originalFilePath  String  @map("original_file_path")
+  processedFilePath String? @map("processed_file_path")
+  fileType          String  @map("file_type")
+  fileSizeBytes     Int     @map("file_size_bytes")
+
+  // DICOM metadata (if available)
+  dicomMetadata Json? @map("dicom_metadata")
+
+  // Inference timing
+  inferenceTimeMs Int? @map("inference_time_ms")
+
+  // Relationships
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  findings   FindingPrediction[]
+  saliencyMaps SaliencyMap[]
+  report     Report?
+  modelRun   ModelRun?           @relation(fields: [modelRunId], references: [id])
+  modelRunId String?             @map("model_run_id")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientPseudoId])
+  @@index([studyDate])
+  @@index([status])
+  @@map("studies")
+}
+
+enum StudyStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REVIEWED
+}
+
+model FindingPrediction {
+  id        String @id @default(uuid())
+  studyId   String @map("study_id")
+  study     Study  @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  label           String
+  probability     Float
+  uncertaintyLow  Float  @map("uncertainty_low")
+  uncertaintyHigh Float  @map("uncertainty_high")
+  isPositive      Boolean @default(false) @map("is_positive")
+
+  createdAt DateTime @default(now())
+
+  @@index([studyId])
+  @@index([label])
+  @@map("finding_predictions")
+}
+
+model SaliencyMap {
+  id       String @id @default(uuid())
+  studyId  String @map("study_id")
+  study    Study  @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  findingLabel String @map("finding_label")
+  filePath     String @map("file_path")
+  algorithm    String @default("grad_cam")
+
+  createdAt DateTime @default(now())
+
+  @@index([studyId])
+  @@map("saliency_maps")
+}
+
+model Report {
+  id      String @id @default(uuid())
+  studyId String @unique @map("study_id")
+  study   Study  @relation(fields: [studyId], references: [id], onDelete: Cascade)
+
+  draftText     String  @map("draft_text") @db.Text
+  finalText     String? @map("final_text") @db.Text
+  isFinalized   Boolean @default(false) @map("is_finalized")
+  finalizedAt   DateTime? @map("finalized_at")
+  finalizedById String?   @map("finalized_by_id")
+  finalizedBy   User?     @relation(fields: [finalizedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("reports")
+}
+
+model ModelRun {
+  id          String @id @default(uuid())
+  modelName   String @map("model_name")
+  modelVersion String @map("model_version")
+  checkpointPath String @map("checkpoint_path")
+
+  // Metrics
+  totalInferences   Int   @default(0) @map("total_inferences")
+  avgInferenceTimeMs Float @default(0) @map("avg_inference_time_ms")
+
+  isActive  Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  studies Study[]
+
+  @@index([isActive])
+  @@map("model_runs")
+}
